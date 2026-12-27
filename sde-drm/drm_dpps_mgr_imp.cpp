@@ -330,6 +330,8 @@ void DRMDppsManagerImp::CacheDppsFeature(uint32_t obj_id, va_list args) {
   }
 
   info = &dpps_feature_[feature_id];
+  if (!info->is_event && !info->prop_id)
+    return;
   info->obj_id = obj_id;
   info->value = value;
   if (info->is_event) {
@@ -360,8 +362,7 @@ void DRMDppsManagerImp::CommitDppsFeatures(drmModeAtomicReq *req, const DRMDispl
         if (ret < 0)
           DRM_LOGE("AtomicAddProperty failed obj_id 0x%x, prop_id %d ret %d ", it->obj_id,
                    it->prop_id, ret);
-        else
-          it = dpps_dirty_prop_.erase(it);
+        it = dpps_dirty_prop_.erase(it);
       } else {
         it++;
       }
@@ -371,8 +372,10 @@ void DRMDppsManagerImp::CommitDppsFeatures(drmModeAtomicReq *req, const DRMDispl
   // Set Dpps events
   if (!dpps_dirty_event_.empty()) {
     for (auto it = dpps_dirty_event_.begin(); it != dpps_dirty_event_.end();) {
-      if (!it->value)
+      if (!it->value) {
+        it = dpps_dirty_event_.erase(it);
         continue;
+      }
 
       struct DRMDppsEventInfo info = *(struct DRMDppsEventInfo*)it->value;
       struct drm_msm_event_req event_req = {};
